@@ -30,7 +30,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 <script>
 /* ===== SETTINGS =====
    Paste your Google Sheet "Publish to web" CSV link between the quotes below. */
-window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1KEM2PCGtf7W4IDyGn9wTWcct8xMOaVcn9al1oHH6l60/edit?usp=sharing";
+window.SHEET_CSV_URL = "";
 </script>
 </head>
 <body>
@@ -80,14 +80,6 @@ window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1KEM2PCGtf7W4IDyG
 .cnt.empty input{border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
 .warn{background:color-mix(in srgb,var(--red) 12%,var(--card));border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-size:15px;margin:10px 0}
 </style>
-<main class="band"><div class="wrap main">
-<section class="panel" aria-labelledby="h-count">
-  <h2 id="h-count">1 · Count</h2>
-  <p class="hint">Enter what's on hand right now, in the unit shown. Leave nothing blank — 0 means none.</p>
-  <div id="count"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="clear">Clear counts</button></div>
-</section>
-
 <style>
 .ticket{position:sticky;top:12px}
 @media(max-width:900px){.ticket{position:static}}
@@ -120,28 +112,55 @@ ol.tasks{list-style:none;margin:14px 0 0;padding:0}
 .nl{display:grid;gap:4px;font-weight:600;font-size:14px;margin-top:10px}.nl textarea,#outbox{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);color:inherit}
 #outbox{margin-top:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
 </style>
-<section class="panel ticket" aria-labelledby="h-plan">
-  <h2 id="h-plan">2 · The ticket</h2>
-  <div class="big"><b id="tot">0h 00m</b><span id="totsub">of hands-on work</span></div>
+<nav class="tabs" aria-label="Shift steps"><div class="wrap tabrow">
+  <button data-go="count">1 · Count</button><button data-go="work">2 · Work</button><button data-go="finish">3 · Finish</button>
+</div></nav>
+<main class="band"><div class="wrap main">
+<section class="panel view" id="v-count" aria-labelledby="h-count">
+  <h2 id="h-count">Count</h2>
+  <p class="hint">Enter what's on hand right now, in the unit shown. Leave nothing blank — 0 means none. When you're done, tap <b>Start shift</b> at the bottom.</p>
+  <div id="count"></div>
+  <div class="acts"><button id="clear">Clear today</button></div>
+</section>
+<section class="panel ticket view" id="v-work" aria-labelledby="h-plan">
+  <h2 id="h-plan">Today's work</h2>
+  <div class="big"><b id="tot">0 min</b><span id="totsub">of work</span></div>
   <div class="meter" id="meter"><i id="bar" style="width:0"></i></div>
   <div class="mlab"><span id="m1">Shift start</span><span id="m2">Clean-down</span></div>
   <div id="alerts"></div>
+  <p class="hint" style="margin-top:10px">Tap ✓ when a task is done. For items, check the <b>Made</b> amount — change it if you made more or less.</p>
   <ol class="tasks" id="tasks"></ol>
-  <div class="acts">
-    <button class="pri" id="print">Print prep sheet</button>
-    <button id="copy">Copy timeline</button>
-  </div>
-  <div class="disc">
-    <h3>Discord reports</h3>
-    <p class="hint" id="dhint">Posts go straight to the prep channel. The start report also posts when you print.</p>
-    <div class="acts" style="margin-top:6px"><button class="pri" id="pstart">Post start-of-shift report</button><button id="rstart">Copy instead</button></div>
-    <label class="nl">End-of-shift notes <textarea id="notes" rows="3" placeholder="Ran out of scallions, slicer blade dull…"></textarea></label>
-    <div class="acts" style="margin-top:8px"><button class="pri" id="pend">Post end-of-shift report</button><button id="rend">Copy instead</button></div>
-    <textarea id="outbox" readonly hidden rows="8" aria-label="Report text"></textarea>
-  </div>
-  <p class="note" id="pnote" role="status"></p>
+  <div class="acts"><button id="print">Print prep sheet</button><button id="copy">Copy timeline</button></div>
+</section>
+<section class="panel view" id="v-finish" aria-labelledby="h-fin">
+  <h2 id="h-fin">Finish shift</h2>
+  <div id="prog"></div>
+  <label class="nl">End-of-shift notes <textarea id="notes" rows="4" placeholder="Ran out of scallions, slicer blade dull…"></textarea></label>
+  <div class="acts"><button class="pri" id="pend">Post end-of-shift report</button><button id="rend">Copy instead</button></div>
+  <div class="disc"><h3>Start-of-shift report</h3><p class="hint" id="dhint"></p>
+  <div class="acts" style="margin-top:6px"><button id="pstart">Post start report</button><button id="rstart">Copy instead</button></div></div>
+  <textarea id="outbox" readonly hidden rows="8" aria-label="Report text"></textarea>
 </section>
 </div></main>
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(4vw,14px)}
+.tabrow{display:flex;gap:6px}.tabs button{flex:1;border-color:var(--line);font-family:"Barlow Condensed";font-size:18px}
+.tabs button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{grid-template-columns:minmax(0,1fr)!important;max-width:820px}.ticket{position:static}
+.view{display:none}body[data-v=count] #v-count,body[data-v=work] #v-work,body[data-v=finish] #v-finish{display:block}
+body:not([data-v=count]) .top{display:none}body:not([data-v=work]) .chef .how-d{display:none}
+body{padding-bottom:110px}
+.abar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.abar span{flex:1;font-size:14px;line-height:1.3}.abar button{background:var(--dot);color:#111;border-color:var(--dot);font-size:17px;min-height:48px;white-space:nowrap}
+.task .tick{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:20px;color:transparent;display:block;margin-bottom:4px}
+.task.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
+.task.done{opacity:.55}.task.done .d,.task.done .passive,.task.done .tag{display:none}.task.done .n{text-decoration:line-through}
+.task.next{background:color-mix(in srgb,var(--dot) 14%,transparent);border-radius:8px;padding-inline:6px}
+.task .t{font-size:15px}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}.pg div{background:var(--field);border-radius:10px;padding:10px 12px}.pg b{display:block;font:800 26px "Barlow Condensed"}
+.left{font-size:14px;color:var(--mute);margin:0 0 8px}
+</style>
+<div class="abar"><span id="pnote" role="status"></span><button id="abtn">Start shift →</button></div>
 
 <style>
 .chef .wrap{display:grid;gap:14px}
@@ -173,17 +192,19 @@ td.nm input{min-width:170px}
     </div>
     <p class="note" id="snote" role="status"></p>
   </details>
-  <details id="setup">
+  <details id="setup" hidden>
     <summary>Settings: pars &amp; Discord</summary>
     <p class="hint"><b>Pars</b> come from the Google Sheet. Edit the sheet, then reopen this page (Google can take up to 5 minutes to update).</p>
     <p class="note" id="sheetst" role="status"></p>
+    <label class="nl">Google Sheet CSV link (only needed if it isn't already in the page file)<input id="sheeturl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" autocomplete="off" spellcheck="false"></label>
+    <div class="acts" style="margin:8px 0 6px"><button id="savesheet">Save sheet link</button></div>
     <div class="acts" style="margin-bottom:16px"><button id="reload">Reload pars now</button></div>
     <p class="hint"><b>Discord webhook</b> for this device. Paste it once; it's saved on this device only.</p>
     <input id="hook" type="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false">
     <div class="acts" style="margin:10px 0 16px"><button class="pri" id="savehook">Save</button><button id="testhook">Send test message</button><button id="clearhook">Remove</button></div>
     <p class="note" id="hookst" role="status"></p>
   </details>
-  <details>
+  <details class="how-d">
     <summary>How the ticket is ordered</summary>
     <div class="how">
       <div><b>Work like a kitchen</b>One area at a time: breakfast (eggs, bacon, sausage) first, then everything on the cutting board (cream cheese ingredients, then produce, bacon last), then cream cheeses, salads, slicer (onions and tomatoes, then cheeses, then meats), misc items, line pans, bottles & dressings and smoothies. A clean & sanitize step follows the cutting board, mixer, salads and slicer.</div>
@@ -215,7 +236,7 @@ if(head.start)$("start").value=head.start;
 const autoLvl=()=>{const d=new Date($("date").value+"T12:00").getDay();return d===0||d===5||d===6?"1.25":"1"};
 let lvlSet=!!(head.date===today()&&head.lvlSet&&head.lvl);$("lvl").value=lvlSet?head.lvl:autoLvl();
 if(head.date!==today())counts={};
-let made=ls.get("prep.made",{}),notes=ls.get("prep.notes","");if(head.date!==today()){made={};notes=""}
+let made=ls.get("prep.made",{}),notes=ls.get("prep.notes",""),done=ls.get("prep.done",{});if(head.date!==today()){made={};notes="";done={}}
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const toMin=s=>{const[h,m]=(s||"08:00").split(":").map(Number);return h*60+(m||0)};
 const clock=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=String(((m%60)+60)%60).padStart(2,"0");const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+mm+" "+ap};
@@ -270,13 +291,14 @@ function plan(){
   flush();
   while(pend.length){const x=pend.shift();if(x.rdy>t){out.push({isWait:1,name:x.name,s:t,e:x.rdy,time:0});t=x.rdy}run(x.st,[x])}
   let k=0;const list=out.map(x=>({...x,n:x.isWait?0:++k,cut:!x.isWait&&x.e>end}));
+  {const cc={};list.forEach(x=>{x.k=x.isCount?"count":x.isWait?"":x.isPre?"pre:"+String(x.name).toLowerCase():x.isClean?"clean:"+x.st+":"+(cc[x.st]=(cc[x.st]||0)+1):x.id})}
   const total=list.reduce((a,x)=>a+x.time,0);
   const cps=[];for(let c=start+120;c<end;c+=120){const done=list.filter(x=>!x.isWait&&x.e<=c);cps.push({at:c,n:done.length?done[done.length-1].n:0})}
   return{list,total,start,end,hrs,missing,cps,mustCut:list.some(x=>x.cut&&x.pri===1),late:list.filter(x=>x.ready&&x.ready>end&&!x.cut)};
 }
 
 function renderPlan(){
-  const p=plan();ls.set("prep.counts",counts);ls.set("prep.made",made);
+  const p=plan();ls.set("prep.counts",counts);ls.set("prep.made",made);ls.set("prep.done",done);
   $("tot").textContent=p.total?about(p.total).slice(1):"0 min";
   $("totsub").textContent=`of work, roughly · ${p.hrs}h shift · ${p.list.length} tasks`;
   const pct=Math.min(100,p.total/Math.max(1,p.end-p.start)*100);
@@ -288,15 +310,16 @@ function renderPlan(){
   if(p.late.length)a+=`<div class="warn">${p.late.map(x=>esc(x.name)).join(", ")} won't finish cooking/cooling before clean-down. Hand off to the next shift.</div>`;
   $("alerts").innerHTML=a;
   if(!p.list.length){$("tasks").innerHTML=`<li class="empty-t">Everything's at par. Nothing to prep.</li>`;return p}
-  let h="",cutDone=false,ci=0,lastH=-1;
+  let h="",cutDone=false,ci=0,lastH=-1,nextSet=false;
   p.list.forEach(x=>{
     while(ci<p.cps.length&&p.cps[ci].at<x.e){const c=p.cps[ci++];h+=`<li class="check">By ${hr(c.at)}: ${c.n?"task #"+c.n+" should be done":"first task underway"}. Behind? Tell the chef.</li>`}
     {const hb=hourOf(p,x);if(hb!==lastH){lastH=hb;h+=`<li class="hour">${hourLbl(p,hb)}</li>`}}
     if(x.cut&&!cutDone){cutDone=true;h+=`<li class="cutline">Cut line — only if time allows. Otherwise tell chef.</li>`}
     if(x.isWait){h+=`<li class="check">Nothing else left — wait for ${esc(x.name)} to be ready (${about(x.e-x.s)}).</li>`;return}
-    h+=`<li class="task${x.cut?" cut":""}"><div class="t">${about(x.time)||"—"}</div><div><div class="n">${x.n}. ${esc(x.name)}</div><div class="d">${x.isClean?"Before switching to the next foods":x.isCount?"Enter every on-hand count on the tablet":x.isPre?`${x.wait?"Start early":"Prep step"} for ${esc(x.forName)}`:`${x.y?`Prep ${x.cs} full case${x.cs>1?"s":""}/batch${x.cs>1?"es":""} → makes ${fmt(x.make)} × ${esc(x.unit)}`:`Make ${fmt(x.make)} × ${esc(x.unit)}`} · ${esc(x.st)}`}</div>${x.isPre?(x.wait?`<div class="passive">Hands-off — ready in ${about(x.wait)}. Work other tasks; make ${esc(x.forName)} as soon as it's ready.</div>`:""):x.after?`<div class="passive">Ready — make this next, before anything else.</div>`:x.ready?`<div class="passive">Hands-off — ready in ${about(x.pas)}. Work the next task.</div>`:""}${x.isPre||x.isCount||x.isClean?"":`<label class="mk">Made <input data-m="${esc(x.id)}" inputmode="decimal" value="${esc(made[x.id]??"")}" placeholder="—"><span>${esc(x.unit)}</span></label>`}</div><span class="tag p${x.pri}">${x.pri===1?"Must":x.pri===2?"Should":"If time"}</span></li>`;
+    const dn=!!done[x.k],nx=!dn&&!nextSet;if(nx)nextSet=true;
+    h+=`<li class="task${x.cut?" cut":""}${dn?" done":""}${nx?" next":""}"><div class="t"><button class="tick" data-k="${esc(x.k)}" aria-pressed="${dn}" aria-label="Mark ${esc(x.name)} done">✓</button>${about(x.time)||"—"}</div><div><div class="n">${x.n}. ${esc(x.name)}</div><div class="d">${x.isClean?"Before switching to the next foods":x.isCount?"Enter every on-hand count on the tablet":x.isPre?`${x.wait?"Start early":"Prep step"} for ${esc(x.forName)}`:`${x.y?`Prep ${x.cs} full case${x.cs>1?"s":""}/batch${x.cs>1?"es":""} → makes ${fmt(x.make)} × ${esc(x.unit)}`:`Make ${fmt(x.make)} × ${esc(x.unit)}`} · ${esc(x.st)}`}</div>${x.isPre?(x.wait?`<div class="passive">Hands-off — ready in ${about(x.wait)}. Work other tasks; make ${esc(x.forName)} as soon as it's ready.</div>`:""):x.after?`<div class="passive">Ready — make this next, before anything else.</div>`:x.ready?`<div class="passive">Hands-off — ready in ${about(x.pas)}. Work the next task.</div>`:""}${x.isPre||x.isCount||x.isClean?"":`<label class="mk">Made <input data-m="${esc(x.id)}" inputmode="decimal" value="${esc(made[x.id]??"")}" placeholder="—"><span>${esc(x.unit)}</span></label>`}</div><span class="tag p${x.pri}">${x.pri===1?"Must":x.pri===2?"Should":"If time"}</span></li>`;
   });
-  $("tasks").innerHTML=h;return p;
+  $("tasks").innerHTML=h;renderProg(p);return p;
 }
 
 function sheetText(p){
@@ -349,7 +372,7 @@ function renderRows(){
 const all=()=>{renderCount();renderPlan()};
 
 $("count").addEventListener("input",e=>{const id=e.target.dataset.c;if(!id)return;counts[id]=e.target.value.trim();mark();renderPlan()});
-$("clear").onclick=()=>{counts={};made={};notes="";$("notes").value="";ls.set("prep.notes","");all()};
+$("clear").onclick=()=>{counts={};made={};done={};ls.set("prep.posted",{});notes="";$("notes").value="";ls.set("prep.notes","");all()};
 ["who","date","start","lvl"].forEach(k=>$(k).addEventListener("input",()=>{if(k==="date"){lvlSet=false;$("lvl").value=autoLvl()}if(k==="lvl")lvlSet=true;ls.set("prep.head",{who:$("who").value,date:$("date").value,start:$("start").value,lvl:$("lvl").value,lvlSet});setDot();all()}));
 $("rows").addEventListener("input",e=>{const k=e.target.dataset.k,tr=e.target.closest("tr");if(!k||!tr)return;const it=items[+tr.dataset.i];it[k]=k==="sc"?e.target.checked:["par","yld","act","pas","pri","wait","preMin"].includes(k)?num(e.target.value):e.target.value;all();dirty()});
 $("rows").addEventListener("click",e=>{const d=e.target.dataset.del;if(d===undefined)return;items.splice(+d,1);renderRows();all();dirty()});
@@ -385,7 +408,8 @@ function endReport(){const p=plan(),its=planItems(p),who=$("who").value||"Preppe
   const rows=its.map(x=>{const v=made[x.id],m=v===undefined||v===""?null:num(v);let st;
     if(m===null||m===0){st="not done";none++}else if(m+1e-9<x.make){st="short";short++}else{st="✓";done++}
     return pad(x.name,20)+pad(fmt(x.make),6,1)+pad(m===null?"—":fmt(m),6,1)+"  "+st});
-  const L=[`**Prep END — ${dlabel()} · ${who}**`,`Done ${done} of ${its.length}`+(short?` · ${short} short`:"")+(none?` · ${none} not done`:"")];
+  const cl=p.list.filter(x=>x.isClean),ps=p.list.filter(x=>x.isPre),dk=x=>!!window.__done()[x.k];
+  const L=[`**Prep END — ${dlabel()} · ${who}**`,`Done ${done} of ${its.length}`+(short?` · ${short} short`:"")+(none?` · ${none} not done`:"")+(cl.length?` · Cleaning ${cl.filter(dk).length}/${cl.length}`:"")+(ps.length?` · Prep steps ${ps.filter(dk).length}/${ps.length}`:"")];
   if(its.length)L.push("```",pad("Item",20)+pad("Plan",6,1)+pad("Made",6,1),...rows,"```");
   const n=$("notes").value.trim();L.push(n?`**Notes:** ${n}`:"**Notes:** none");return L.join("\n")}
 async function copyOut(txt,label){const box=$("outbox");try{await navigator.clipboard.writeText(txt);box.hidden=true;$("pnote").textContent=label+" copied. Paste it in the Discord prep channel."}
@@ -401,7 +425,6 @@ $("print").onclick=async()=>{
   if(DL){try{await DL.save({filename:name,data:sheetHTML(p)});$("pnote").textContent="Open the downloaded file — it opens straight to the print dialog."}
     catch(e){$("pnote").textContent=e&&e.code==="declined"?"Download cancelled.":"Couldn't download here. Use Copy as text instead."}}
   else{const old=document.getElementById("pf");if(old)old.remove();const f=document.createElement("iframe");f.id="pf";f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";f.srcdoc=sheetHTML(p);document.body.appendChild(f);$("pnote").textContent="Opening the print dialog…"}
-  if(hook()&&!posted().start)postReport("start");
 };
 
 /* ---- Google Sheet pars ---- */
@@ -416,7 +439,7 @@ function sheetItems(t){const rows=parseCSV(t).filter(r=>r.some(c=>c.trim()));if(
     const pr=v(r,"priority").toLowerCase();const pri=/^3|if time/.test(pr)?3:/^1|must/.test(pr)?1:2;
     return{id,name,st:v(r,"station")||"Other",unit:v(r,"unit"),par:num(v(r,"par")),yld:num(v(r,"case yield")),act:num(v(r,"minutes")),mode:/batch/i.test(v(r,"time is"))?"b":"u",pas:num(v(r,"hands-off min")),pre:v(r,"prep step"),preMin:num(v(r,"step hands-on min")),wait:num(v(r,"step hands-off min")),sc:/^(y|yes|x|true|1)$/i.test(v(r,"busy day")),pri}});
   return out.length?out:null}
-async function loadSheet(){const u=String(window.SHEET_CSV_URL||"").trim();const st=$("sheetst");
+async function loadSheet(){const u=String(window.SHEET_CSV_URL||ls.get("prep.sheeturl","")||"").trim();const st=$("sheetst");
   if(!u){st.textContent="No Google Sheet linked yet — using the built-in pars.";return}
   st.textContent="Loading pars from the Google Sheet…";
   try{const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const it=sheetItems(await r.text());if(!it)throw 1;
@@ -435,19 +458,48 @@ async function sendHook(txt){const h=hook();if(!h)throw new Error("nohook");
   for(const c of chunks(txt)){const fd=new FormData();fd.append("payload_json",JSON.stringify({content:c,username:"Prep List",allowed_mentions:{parse:[]}}));
     await fetch(h,{method:"POST",mode:"no-cors",body:fd});await new Promise(r=>setTimeout(r,700))}}
 async function postReport(kind){const txt=kind==="start"?startReport():endReport();
-  if(!hook()){$("pnote").textContent="No Discord webhook on this device yet — open Settings at the bottom, or use Copy instead.";return}
+  if(!hook()){$("pnote").textContent="Discord isn't set up on this device — use Copy instead.";return}
   $("pnote").textContent="Posting to Discord…";
-  try{await sendHook(txt);markPosted(kind);$("pnote").textContent=(kind==="start"?"Start":"End")+"-of-shift report sent to Discord. Check the channel."}
+  try{await sendHook(txt);markPosted(kind);hookNote();barState();$("pnote").textContent=(kind==="start"?"Start":"End")+"-of-shift report sent to Discord. Check the channel."}
   catch(e){$("pnote").textContent="Couldn't reach Discord (no internet?). Use Copy instead and paste it."}}
 $("pstart").onclick=()=>postReport("start");$("pend").onclick=()=>postReport("end");
+window.__done=()=>done;
+/* ---- views ---- */
+let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.body.dataset.v==="work")wake()});
+function showView(v){document.body.dataset.v=v;ls.set("prep.view",{date:$("date").value,v});document.querySelectorAll(".tabs button").forEach(b=>{if(b.dataset.go===v)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
+  window.scrollTo(0,0);if(v==="work")wake();barState()}
+function barState(){const v=document.body.dataset.v,b=$("abtn");b.hidden=false;sure=false;
+  if(v==="count"){b.textContent=posted().start?"Back to work →":"Start shift →"}else if(v==="work"){b.textContent="Finish shift →"}else{b.hidden=true}}
+let sure=false;
+$("abtn").onclick=()=>{const v=document.body.dataset.v;
+  if(v==="count"){const p=plan();if(p.missing&&!sure&&!posted().start){sure=true;$("pnote").textContent=`${p.missing} item${p.missing>1?"s":""} not counted — they'll count as 0 (full par). Tap again to start anyway.`;$("abtn").textContent="Start anyway →";return}
+    const first=!posted().start;showView("work");if(first){if(hook())postReport("start");else $("pnote").textContent="Shift started. (Discord isn't set up on this device — ask the chef.)"}}
+  else if(v==="work")showView("finish")};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.go));
+$("tasks").addEventListener("click",e=>{const t=e.target.closest(".tick");if(!t)return;const k=t.dataset.k;done[k]=!done[k];if(!done[k])delete done[k];
+  const it=items.find(i=>i.id===k);if(it&&done[k]&&(made[k]===undefined||made[k]==="")){const x=plan().list.find(y=>y.k===k);if(x)made[k]=String(fmt(x.make))}
+  renderPlan()});
+$("tasks").addEventListener("change",e=>{const id=e.target.dataset.m;if(!id)return;if(e.target.value.trim()!==""&&!done[id]){done[id]=true;renderPlan()}});
+function renderProg(p){const its=p.list.filter(x=>!(x.isPre||x.isCount||x.isClean||x.isWait)),cl=p.list.filter(x=>x.isClean),ps=p.list.filter(x=>x.isPre);
+  const mv=x=>{const v=made[x.id];return v===undefined||v===""?null:num(v)};const ok=its.filter(x=>mv(x)!==null&&mv(x)+1e-9>=x.make).length,sh=its.filter(x=>mv(x)!==null&&mv(x)>0&&mv(x)+1e-9<x.make);
+  const left=its.filter(x=>mv(x)===null||mv(x)===0);
+  $("prog").innerHTML=`<div class="pg"><div><b>${ok}/${its.length}</b>items made</div>${cl.length?`<div><b>${cl.filter(x=>done[x.k]).length}/${cl.length}</b>cleaning steps</div>`:""}${ps.length?`<div><b>${ps.filter(x=>done[x.k]).length}/${ps.length}</b>prep steps</div>`:""}</div>`+
+    (sh.length?`<p class="left"><b>Short:</b> ${sh.map(x=>esc(x.name)).join(", ")}</p>`:"")+(left.length?`<p class="left"><b>Not done:</b> ${left.map(x=>esc(x.name)).join(", ")}</p>`:"")+
+    (hook()?"":`<div class="warn">Discord isn't set up on this device — use <b>Copy instead</b> and paste in the prep channel.</div>`)}
+const showSetup=()=>{const on=location.hash==="#setup";$("setup").hidden=!on;if(on){$("setup").open=true;setTimeout(()=>$("setup").scrollIntoView(),50)}};
+window.addEventListener("hashchange",showSetup);showSetup();
+$("sheeturl").value=ls.get("prep.sheeturl","");
+$("savesheet").onclick=()=>{const v=$("sheeturl").value.trim();if(v&&!/^https:\/\/docs\.google\.com\//.test(v)){$("sheetst").textContent="That doesn't look like a Google Sheets link.";return}ls.set("prep.sheeturl",v);loadSheet()};
 $("hook").value=ls.get("prep.hook","");
-const hookNote=()=>{$("hookst").textContent=hook()?"Discord is connected on this device.":"Not connected on this device yet.";$("dhint").textContent=hook()?"Posts go straight to the prep channel. The start report also posts when you print.":"Discord isn't set up on this device — use Copy instead, or add the webhook in Settings at the bottom."};
+const hookNote=()=>{$("hookst").textContent=hook()?"Discord is connected on this device.":"Not connected on this device yet.";$("dhint").textContent=hook()?(posted().start?"Already posted when the shift started. Post again only if counts changed.":"Posts automatically when you tap Start shift."):"Discord isn't set up on this device — use Copy instead."};
 $("savehook").onclick=()=>{const v=$("hook").value.trim();if(!HOOK_RE.test(v)){$("hookst").textContent="That doesn't look like a Discord webhook link. It starts with https://discord.com/api/webhooks/";return}ls.set("prep.hook",v);hookNote()};
 $("clearhook").onclick=()=>{ls.set("prep.hook","");$("hook").value="";hookNote()};
 $("testhook").onclick=async()=>{if(!hook()){$("hookst").textContent="Save a webhook first.";return}try{await sendHook("✅ Prep List connected — test message from this device.");$("hookst").textContent="Test sent. Check the Discord channel — if nothing arrived, recopy the webhook link."}catch(e){$("hookst").textContent="Couldn't reach Discord — check the internet connection."}};
 hookNote();
 
 setDot();renderRows();all();
+{const sv=ls.get("prep.view",{});showView(sv.date===$("date").value&&sv.v?sv.v:posted().start?"work":"count")}
 (async()=>{
   loadSheet();
 })();
