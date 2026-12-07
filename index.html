@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Prep List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sous chef's clipboard — direct, no fluff, built for a busy line.
+   IDEA: the kitchen prep ticket: count, then work the ticket top to bottom.
+   PICTURE: the live ticket itself — numbered tasks with hanging start times and a red cut line.
+   COLOUR and TYPE: steel-white ground, charcoal ink, day-dot colour accent, ticket red for the cut. Barlow Condensed labels.
+   LAYOUT: setup strip, then count sheet beside the live ticket; chef's par editor below. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f1,#15181b);--card:light-dark(#fff,#1f2327);--ink:light-dark(#16191c,#eceff1);--mute:light-dark(#5c656d,#9aa4ad);--line:light-dark(#d5dade,#2f353b);--red:light-dark(#c8281e,#ff5a4c);--dot:#f2c200;--ok:light-dark(#1d6b45,#5fd39a);--field:light-dark(#f6f7f8,#171a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--field);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+button{min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);padding:8px 16px;font-weight:700;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* ===== SETTINGS =====
+   Paste your Google Sheet "Publish to web" CSV link between the quotes below. */
+window.SHEET_CSV_URL = "";
+</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:var(--bg);padding-bottom:22px}
+.top .wrap{display:grid;gap:18px}
+.title{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.title h1{font-size:clamp(34px,5vw,50px);font-weight:800}
+.daydot{width:44px;height:44px;border-radius:50%;background:var(--dot);color:#111;display:grid;place-items:center;font:800 15px "Barlow Condensed";flex:none}
+.sub{color:color-mix(in srgb,var(--bg) 70%,transparent);margin:0}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.setup label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.setup input,.setup select{background:color-mix(in srgb,var(--bg) 10%,transparent);border-color:color-mix(in srgb,var(--bg) 25%,transparent);color:var(--bg)}
+.setup select option{color:#111}
+.setup{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px 12px}
+.setup label{min-width:0;overflow:hidden}
+.setup input,.setup select{display:block;min-width:0;max-width:100%;width:100%;height:44px;min-height:44px;padding:6px 10px;line-height:1.2}
+.setup input[type=date],.setup input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
+.setup input::-webkit-date-and-time-value{text-align:left;margin:0}
+@media(max-width:600px){.setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.setup label:first-child,.setup label:last-of-type{grid-column:1/-1}.top .title h1{font-size:34px}}
+</style>
+<header class="band top"><div class="wrap">
+  <div class="title"><div class="daydot" id="dot">SUN</div><h1>Today's prep</h1></div>
+  <p class="sub">Count what's on hand. The ticket builds itself: what to make, how much, in what order, and when each task should be done.</p>
+  <div class="setup">
+    <label>Prepper<input id="who" placeholder="Name"></label>
+    <label>Date<input id="date" type="date"></label>
+    <label>Shift starts<input id="start" type="time" value="08:00"></label>
+    <input type="hidden" id="hrs" value="8">
+    <label>Business level<select id="lvl"><option value="0.75">Slow (×0.75)</option><option value="1" selected>Mon–Thu normal (×1)</option><option value="1.25">Fri–Sun weekend (×1.25)</option><option value="1.5">Holiday (×1.5)</option></select></label>
+  </div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:28px;font-weight:800;margin-bottom:4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.st{font:700 15px "Barlow Condensed";text-transform:none;letter-spacing:.02em;color:var(--mute);margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 92px 70px;gap:8px;align-items:center;padding:5px 0}
+.cnt .nm{font-weight:600;line-height:1.2}
+.cnt .par{font-size:13px;color:var(--mute);white-space:nowrap}
+.cnt input{text-align:right;padding:8px}
+.cnt.todo .nm::after{content:" ●";color:var(--red);font-size:12px}
+.cnt.empty input{border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
+.warn{background:color-mix(in srgb,var(--red) 12%,var(--card));border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-size:15px;margin:10px 0}
+</style>
+<main class="band"><div class="wrap main">
+<section class="panel" aria-labelledby="h-count">
+  <h2 id="h-count">1 · Count</h2>
+  <p class="hint">Enter what's on hand right now, in the unit shown. Leave nothing blank — 0 means none.</p>
+  <div id="count"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="clear">Clear counts</button></div>
+</section>
+
+<style>
+.ticket{position:sticky;top:12px}
+@media(max-width:900px){.ticket{position:static}}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.big b{font:800 clamp(40px,6vw,58px)/1 "Barlow Condensed"}
+.big span{color:var(--mute)}
+.meter{height:14px;border-radius:7px;background:var(--field);border:1px solid var(--line);overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--ok)}
+.meter.over i{background:var(--red)}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+ol.tasks{list-style:none;margin:14px 0 0;padding:0}
+.task{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.task .t{font:800 18px/1.1 "Barlow Condensed";white-space:nowrap}
+.hour{font:800 17px "Barlow Condensed";background:var(--field);border-radius:6px;padding:6px 10px;margin:12px 0 2px}
+.task .t small{display:block;font:500 12px Barlow;color:var(--mute)}
+.task .n{font-weight:700;line-height:1.25}
+.task .d{font-size:14px;color:var(--mute)}
+.task .tag{font:700 12px Barlow;padding:2px 7px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
+.tag.p1{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.task.cut{opacity:.62}
+.passive{font-size:13px;color:var(--ok);font-weight:600}
+.cutline{border-top:3px dashed var(--red);margin:6px 0;padding-top:6px;color:var(--red);font:800 16px "Barlow Condensed"}
+.check{background:var(--field);border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 0;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:14px;color:var(--mute);min-height:1.4em;margin-top:6px}
+.empty-t{padding:30px 0;color:var(--mute);text-align:center}
+.mk{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;font-weight:600}
+.mk input{width:84px;min-height:38px;padding:5px 8px;text-align:right}.mk span{color:var(--mute);font-weight:500}
+.disc{margin-top:18px;border-top:2px solid var(--line);padding-top:14px}.disc h3{font-size:22px;font-weight:800}
+.nl{display:grid;gap:4px;font-weight:600;font-size:14px;margin-top:10px}.nl textarea,#outbox{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);color:inherit}
+#outbox{margin-top:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+</style>
+<section class="panel ticket" aria-labelledby="h-plan">
+  <h2 id="h-plan">2 · The ticket</h2>
+  <div class="big"><b id="tot">0h 00m</b><span id="totsub">of hands-on work</span></div>
+  <div class="meter" id="meter"><i id="bar" style="width:0"></i></div>
+  <div class="mlab"><span id="m1">Shift start</span><span id="m2">Clean-down</span></div>
+  <div id="alerts"></div>
+  <ol class="tasks" id="tasks"></ol>
+  <div class="acts">
+    <button class="pri" id="print">Print prep sheet</button>
+    <button id="copy">Copy timeline</button>
+  </div>
+  <div class="disc">
+    <h3>Discord reports</h3>
+    <p class="hint" id="dhint">Posts go straight to the prep channel. The start report also posts when you print.</p>
+    <div class="acts" style="margin-top:6px"><button class="pri" id="pstart">Post start-of-shift report</button><button id="rstart">Copy instead</button></div>
+    <label class="nl">End-of-shift notes <textarea id="notes" rows="3" placeholder="Ran out of scallions, slicer blade dull…"></textarea></label>
+    <div class="acts" style="margin-top:8px"><button class="pri" id="pend">Post end-of-shift report</button><button id="rend">Copy instead</button></div>
+    <textarea id="outbox" readonly hidden rows="8" aria-label="Report text"></textarea>
+  </div>
+  <p class="note" id="pnote" role="status"></p>
+</section>
+</div></main>
+
+<style>
+.chef .wrap{display:grid;gap:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
+summary{cursor:pointer;font:800 24px "Barlow Condensed";padding:12px 0;min-height:44px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:600;padding:6px 4px;white-space:nowrap}
+td{padding:4px}
+td input,td select{padding:6px 8px;min-height:40px}
+td.num input{text-align:right;width:76px}
+td.nm input{min-width:170px}
+.x{border-color:var(--line);color:var(--red);padding:6px 12px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:4px 0 16px}
+.how div{background:var(--field);border-radius:10px;padding:12px 14px;font-size:15px}
+.how b{display:block;font:800 18px "Barlow Condensed";margin-bottom:2px}
+</style>
+<section class="band chef" style="padding-top:0"><div class="wrap">
+  <details id="ed" hidden>
+    <summary>Chef: edit pars &amp; prep times</summary>
+    <p class="hint"><b>Busy-day ×</b>: tick items whose par goes up on weekends (×1.25) and holidays (×1.5), and down on slow days. Unticked items keep the same par every day. <b>Case/batch yields</b>: if this item is always prepped as a whole case or batch, enter how many units one case makes (one case of tomatoes = 3 bins → 3). The ticket rounds up to whole cases. Leave it at 0 to prep the exact amount needed. <b>Minutes</b> is prep time. Set <b>Time is</b> to <b>per unit</b> when it repeats for every unit (6 mayo bottles × 3 min = 18 min) or <b>per batch</b> when it covers the whole amount needed. <b>Hands-off</b> is cooking, cooling or chilling time when the prepper can work on other things — those tasks start first. <b>Prep step</b>: something that must happen before this item can be made, such as thawing chicken or cutting scallions. <b>Step hands-on min</b> is the work time (cutting, pulling). <b>Step hands-off min</b> is waiting time (thawing). A step with hands-off time goes first thing so it runs in the background, and the item is made as soon as it is ready. A step with no hands-off time is done right before the item. Items with the exact same step name (e.g. "Cut scallions") share it, so it is done once. Rows are in walk-in count order; stations print in this order.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Item</th><th>Station</th><th>Unit</th><th>Par</th><th>Case/batch yields</th><th>Minutes</th><th>Time is</th><th>Hands-off min</th><th>Prep step</th><th>Step hands-on min</th><th>Step hands-off min</th><th>Busy-day ×</th><th>Priority</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="acts" style="margin-bottom:14px">
+      <button id="add">Add item</button>
+      <button class="pri" id="save">Save pars for everyone</button>
+      <button id="reset">Undo unsaved changes</button>
+    </div>
+    <p class="note" id="snote" role="status"></p>
+  </details>
+  <details id="setup">
+    <summary>Settings: pars &amp; Discord</summary>
+    <p class="hint"><b>Pars</b> come from the Google Sheet. Edit the sheet, then reopen this page (Google can take up to 5 minutes to update).</p>
+    <p class="note" id="sheetst" role="status"></p>
+    <div class="acts" style="margin-bottom:16px"><button id="reload">Reload pars now</button></div>
+    <p class="hint"><b>Discord webhook</b> for this device. Paste it once; it's saved on this device only.</p>
+    <input id="hook" type="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false">
+    <div class="acts" style="margin:10px 0 16px"><button class="pri" id="savehook">Save</button><button id="testhook">Send test message</button><button id="clearhook">Remove</button></div>
+    <p class="note" id="hookst" role="status"></p>
+  </details>
+  <details>
+    <summary>How the ticket is ordered</summary>
+    <div class="how">
+      <div><b>Work like a kitchen</b>One area at a time: breakfast (eggs, bacon, sausage) first, then everything on the cutting board (cream cheese ingredients, then produce, bacon last), then cream cheeses, salads, slicer (onions and tomatoes, then cheeses, then meats), misc items, line pans, bottles & dressings and smoothies. A clean & sanitize step follows the cutting board, mixer, salads and slicer.</div>
+      <div><b>Count, then prep steps</b>Task #1 is always a 10-minute count. Steps with waiting time, like thawing chicken, come next so they run in the background, and the item is made the moment it is ready. Steps like cutting scallions are done right before the first item that needs them, once.</div>
+      <div><b>Start the slow stuff first</b>Anything with 30+ min hands-off time (stocks, braises, doughs, things that need to chill) goes to the top, so it cooks while the prepper works the rest.</div>
+      <div><b>Must-haves before nice-to-haves</b>Priority 1 is "line can't open without it". Then 2, then 3. Within a priority, tasks are grouped by station so nobody walks back and forth.</div>
+      <div><b>Whole cases only</b>Items with a case/batch yield are rounded up to full cases. Under par by one pan still means prepping the whole case.</div>
+      <div><b>A real cut line</b>The last 20 minutes are kept for labeling, dating and clean-down. Anything that won't fit lands under the red line: skip it and tell the chef, rather than staying late.</div>
+      <div><b>Checkpoints</b>Every 2 hours the sheet says which task should be done by then. Behind? Say so at the checkpoint, not at the end of the shift.</div>
+    </div>
+  </details>
+</div></section>
+
+<script id="pars" type="application/json">[{"id":"n_eggs","name":"Eggs","st":"Breakfast","unit":"bin","par":16,"yld":7,"act":8,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_bacon","name":"Bacon","st":"Breakfast","unit":"bin","par":10,"yld":2,"act":8,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_sausage","name":"Sausage","st":"Breakfast","unit":"bin","par":2,"yld":1,"act":5,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_plain_cc","name":"Plain CC","st":"Cream cheese","unit":"1/6 pan","par":24,"yld":6,"act":15,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":true,"pri":1},{"id":"n_scallion_cc","name":"Scallion CC","st":"Cream cheese","unit":"1/9 pan","par":12,"yld":12,"act":20,"mode":"b","pas":0,"pre":"Prep scallions","preMin":5,"wait":0,"sc":true,"pri":1},{"id":"n_veggie_cc","name":"Veggie CC","st":"Cream cheese","unit":"1/6 pan","par":12,"yld":8,"act":30,"mode":"b","pas":0,"pre":"Prep veggies","preMin":10,"wait":0,"sc":true,"pri":1},{"id":"n_olive_pimento_cc","name":"Olive Pimento CC","st":"Cream cheese","unit":"1/9 pan","par":6,"yld":14,"act":20,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_herb_garlic_cc","name":"Herb Garlic CC","st":"Cream cheese","unit":"1/9 pan","par":6,"yld":14,"act":20,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_bacon_scallion_cc","name":"Bacon Scallion CC","st":"Cream cheese","unit":"1/6 pan","par":8,"yld":8,"act":20,"mode":"b","pas":0,"pre":"Cook bacon, prep scallions","preMin":6,"wait":0,"sc":false,"pri":1},{"id":"n_salmon_cc","name":"Salmon CC","st":"Cream cheese","unit":"1/9 pan","par":2,"yld":8,"act":20,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_lt_plain_cc","name":"Lt Plain CC","st":"Cream cheese","unit":"1/9 pan","par":2,"yld":6,"act":10,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_lt_veggie_cc","name":"Lt Veggie CC","st":"Cream cheese","unit":"1/6 pan","par":2,"yld":6,"act":13,"mode":"b","pas":0,"pre":"Prep veggies","preMin":5,"wait":0,"sc":false,"pri":2},{"id":"n_8oz_plain_cc","name":"8oz Plain CC","st":"Cream cheese","unit":"8oz tub","par":30,"yld":28,"act":30,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":true,"pri":2},{"id":"n_8oz_veggie_cc","name":"8oz Veggie CC","st":"Cream cheese","unit":"8oz tub","par":15,"yld":30,"act":30,"mode":"b","pas":0,"pre":"Prep veggies","preMin":5,"wait":0,"sc":true,"pri":2},{"id":"n_specialty_cc","name":"Specialty CC","st":"Cream cheese","unit":"1/9 pan","par":0,"yld":6,"act":30,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_onions","name":"Onions","st":"Slicer","unit":"1/6 pan","par":4,"yld":0,"act":5,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_tomatoes","name":"Tomatoes","st":"Slicer","unit":"bin","par":3,"yld":1,"act":15,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_turkey","name":"Turkey","st":"Slicer","unit":"wrap (5)","par":15,"yld":15,"act":30,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_ham","name":"Ham","st":"Slicer","unit":"bin","par":2,"yld":1,"act":8,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_cheddar","name":"Cheddar","st":"Slicer","unit":"wrap (15)","par":30,"yld":15,"act":20,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_american_cheese","name":"American Cheese","st":"Misc","unit":"wrap","par":30,"yld":15,"act":15,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_salmon","name":"Salmon","st":"Misc","unit":"wrap (5)","par":6,"yld":10,"act":15,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_monterey_jack","name":"Monterey Jack","st":"Slicer","unit":"wrap (10)","par":5,"yld":10,"act":15,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_provolone","name":"Provolone","st":"Slicer","unit":"wrap (10)","par":5,"yld":10,"act":7,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_swiss","name":"Swiss","st":"Slicer","unit":"wrap (10)","par":5,"yld":10,"act":7,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_sandwich_lettuce","name":"Sandwich Lettuce","st":"Produce","unit":"bin","par":2,"yld":0,"act":3,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_little_leaf","name":"Little Leaf","st":"Produce","unit":"bin","par":2,"yld":0,"act":2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_spinach","name":"Spinach","st":"Produce","unit":"bin","par":4,"yld":0,"act":2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_sprouts","name":"Sprouts","st":"Produce","unit":"1/6 pan","par":3,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_cucumbers","name":"Cucumbers","st":"Produce","unit":"1/6 pan","par":3,"yld":0,"act":5,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_green_peppers","name":"Green Peppers","st":"Produce","unit":"bin","par":2,"yld":0,"act":15,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_red_peps","name":"Red Peps","st":"Produce","unit":"1/9 pan","par":1,"yld":0,"act":10,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_chicken_salad","name":"Chicken Salad","st":"Salads","unit":"1/6 pan","par":6,"yld":0,"act":15,"mode":"b","pas":60,"pre":"Thaw chicken, prep chicken salad ingredients","preMin":5,"wait":60,"sc":false,"pri":1},{"id":"n_salad_chicken","name":"Salad Chicken","st":"Salads","unit":"wrap (4)","par":1,"yld":0,"act":5,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_tuna_salad","name":"Tuna Salad","st":"Salads","unit":"1/6 pan","par":1,"yld":0,"act":15,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_carrots","name":"Carrots","st":"Line pans","unit":"1/9 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_feta","name":"Feta","st":"Line pans","unit":"1/9 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_hummus","name":"Hummus","st":"Line pans","unit":"1/6 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_jalape_os","name":"Jalapeños","st":"Line pans","unit":"1/9 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_parm","name":"Parm","st":"Line pans","unit":"1/9 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_kalamata_olives","name":"Kalamata Olives","st":"Line pans","unit":"1/9 pan","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_croutons","name":"Croutons","st":"Line pans","unit":"bin","par":1,"yld":0,"act":20,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":3},{"id":"n_mayo","name":"Mayo","st":"Bottles & dressings","unit":"bottle","par":6,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_pesto","name":"Pesto","st":"Bottles & dressings","unit":"bottle","par":4,"yld":0,"act":2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":1},{"id":"n_horsey","name":"Horsey","st":"Bottles & dressings","unit":"bottle","par":1,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_dijon","name":"Dijon","st":"Bottles & dressings","unit":"bottle","par":1,"yld":0,"act":2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_honey_mustard","name":"Honey Mustard","st":"Bottles & dressings","unit":"bottle","par":1,"yld":0,"act":2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_italian","name":"Italian","st":"Bottles & dressings","unit":"2oz cup","par":10,"yld":0,"act":0.2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_caesar","name":"Caesar","st":"Bottles & dressings","unit":"2oz cup","par":20,"yld":0,"act":0.2,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_honey_ginger","name":"Honey Ginger","st":"Bottles & dressings","unit":"2oz cup","par":10,"yld":0,"act":0.2,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_balsamic","name":"Balsamic","st":"Bottles & dressings","unit":"2oz cup","par":20,"yld":0,"act":10,"mode":"b","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_strawberry_banana","name":"Strawberry Banana","st":"Smoothies","unit":"bag","par":40,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_mixed_berry","name":"Mixed Berry","st":"Smoothies","unit":"bag","par":20,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_peach_mango","name":"Peach Mango","st":"Smoothies","unit":"bag","par":20,"yld":0,"act":1,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2},{"id":"n_green_tropical","name":"Green Tropical","st":"Smoothies","unit":"bag","par":20,"yld":0,"act":3,"mode":"u","pas":0,"pre":"","preMin":0,"wait":0,"sc":false,"pri":2}]</script>
+<script>
+{
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DAYS=[["SUN","#222","#fff"],["MON","#2f6fd6","#fff"],["TUE","#f2c200","#111"],["WED","#d62f2f","#fff"],["THU","#7a4b2a","#fff"],["FRI","#2e9d4f","#fff"],["SAT","#f07d14","#111"]];
+const BAKED=JSON.parse(document.getElementById("pars").textContent);
+let items=(()=>{const c=ls.get("prep.sheet",null);return c&&Array.isArray(c.items)&&c.items.length?c.items:BAKED.map(o=>({...o}))})();
+let counts=ls.get("prep.counts",{});
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const head=ls.get("prep.head",{});
+$("who").value=head.who||"";$("date").value=head.date===today()?head.date:today();
+if(head.start)$("start").value=head.start;
+const autoLvl=()=>{const d=new Date($("date").value+"T12:00").getDay();return d===0||d===5||d===6?"1.25":"1"};
+let lvlSet=!!(head.date===today()&&head.lvlSet&&head.lvl);$("lvl").value=lvlSet?head.lvl:autoLvl();
+if(head.date!==today())counts={};
+let made=ls.get("prep.made",{}),notes=ls.get("prep.notes","");if(head.date!==today()){made={};notes=""}
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const toMin=s=>{const[h,m]=(s||"08:00").split(":").map(Number);return h*60+(m||0)};
+const clock=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=String(((m%60)+60)%60).padStart(2,"0");const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+mm+" "+ap};
+const dur=m=>Math.floor(m/60)+"h "+String(Math.round(m%60)).padStart(2,"0")+"m";
+const fmt=n=>Math.round(n*100)/100;
+const about=m=>{m=Math.round(m);if(m<=0)return"";if(m<60)return"~"+Math.max(5,Math.round(m/5)*5)+" min";const r=Math.round(m/15)*15,h=Math.floor(r/60),mm=r%60;return"~"+h+" hr"+(mm?" "+mm+" min":"")};
+const hr=m=>clock(m).replace(":00","");
+const hourOf=(p,x)=>Math.max(0,Math.floor((x.s-p.start+0.5)/60));
+const hourLbl=(p,i)=>`Hour ${i+1} · ${hr(p.start+i*60)}–${hr(p.start+(i+1)*60)}`;
+
+function setDot(){const d=new Date($("date").value+"T12:00");const k=DAYS[isNaN(d)?0:d.getDay()];const el=$("dot");el.textContent=k[0];el.style.background=k[1];el.style.color=k[2];el.style.boxShadow=k[1]==="#222"?"0 0 0 2px #fff inset":"none"}
+
+function renderCount(){
+  const by={};items.forEach(it=>(by[it.st||"Other"]??=[]).push(it));
+  $("count").innerHTML=Object.keys(by).map(st=>`<div class="st">${esc(st)}</div>`+by[st].map(it=>
+    `<div class="cnt" data-id="${esc(it.id)}"><div class="nm">${esc(it.name)}</div><div class="par">par ${fmt(num(it.par)*(it.sc?num($("lvl").value):1))} · ${esc(it.unit)}</div><input inputmode="decimal" aria-label="${esc(it.name)} on hand" data-c="${esc(it.id)}" value="${esc(counts[it.id]??"")}"></div>`).join("")).join("");
+  mark();
+}
+function mark(){document.querySelectorAll(".cnt").forEach(r=>{const id=r.dataset.id;r.classList.toggle("empty",counts[id]===undefined||counts[id]==="")})}
+
+function plan(){
+  const mult=num($("lvl").value),start=toMin($("start").value),hrs=num($("hrs").value),end=start+hrs*60-20;
+  let missing=0;
+  const need=items.map(it=>{
+    const c=counts[it.id];if(c===undefined||c==="")missing++;
+    const par=num(it.par)*(it.sc?mult:1),short=Math.max(0,par-num(c)),y=num(it.yld),per=it.mode!=="b";
+    const cs=short>0?(y>0?Math.ceil(short/y-1e-9):1):0,make=short>0?(y>0?cs*y:Math.ceil(short-1e-9)):0;
+    return{...it,oh:num(c),parA:par,short,b:make?1:0,make,cs,y,per,time:make?(per?make*num(it.act):(y>0?cs:1)*num(it.act)):0,pas:num(it.pas),pri:num(it.pri)||2,ix:items.indexOf(it)};
+  }).filter(t=>t.b>0);
+  const key=x=>String(x.pre||"").trim().toLowerCase();
+  const G={};need.filter(key).forEach(x=>{const g=G[key(x)]??={name:String(x.pre).trim(),for:[],time:0,wait:0,pri:3,st:x.st,done:0};g.for.push(x.name);g.time=Math.max(g.time,num(x.preMin??5));g.wait=Math.max(g.wait,num(x.wait));g.pri=Math.min(g.pri,x.pri)});
+  const W=x=>!!key(x)&&G[key(x)].wait>=15;
+  const WORK=["Breakfast","Produce","Cream cheese","Salads","Slicer","Misc","Line pans","Bottles & dressings","Smoothies"];
+  const so=[...WORK.filter(w=>items.some(i=>i.st===w)),...[...new Set(items.map(i=>i.st))].filter(x=>!WORK.includes(x))];
+  const CLEAN={"Produce":["Clean & sanitize cutting board & knives",5],"Cream cheese":["Wash mixer bowl, paddle & spatulas",5],"Salads":["Clean & sanitize board, bowls & utensils",5],"Slicer":["Clean & sanitize slicer",10]};
+  const MEAT=/bacon|chicken|ham|turkey|sausage|salmon|tuna|fish|meat/i,CHEESE=/cheese|cheddar|jack|provolone|swiss|american|parm|feta/i;
+  const sub=x=>x.st==="Slicer"?(/onion|tomato|pepper|cucumber|lettuce/i.test(x.name)?-1:CHEESE.test(x.name)?0:/salmon|fish|tuna/i.test(x.name)?2:1):0;
+  const ord=(a,b)=>sub(a)-sub(b)||b.pas-a.pas||a.pri-b.pri||a.ix-b.ix;
+  const pend=need.filter(W);
+  let t=start;const out=[{isCount:1,name:"Count walk-in, dry storage & line",time:10,pri:1,s:t,e:t+10}];t+=10;
+  const step=g=>{const s=t;t+=g.time;g.done=1;g.rdy=t+g.wait;const lw=g.wait>=15;out.push({isPre:1,name:g.name,forName:g.for.join(", "),st:g.st,time:g.time+(lw?0:g.wait),pri:g.pri,s,e:t+(lw?0:g.wait),ready:lw?g.rdy:0,wait:lw?g.wait:0});if(!lw)t+=g.wait};
+  Object.values(G).filter(g=>g.wait>=15).forEach(step);
+  pend.forEach(x=>x.rdy=G[key(x)].rdy);
+  const run=(st,tasks)=>{let any=false;
+    const board=st==="Produce"||st==="Cream cheese",steps=m=>Object.values(G).filter(g=>!g.done&&MEAT.test(g.name)===m).forEach(g=>{step(g);any=true});
+    if(board)steps(false);
+    tasks.forEach(x=>{x.dn=1;if(key(x)&&!G[key(x)].done){step(G[key(x)]);any=true}const s=t;t+=x.time;out.push({...x,s,e:t,ready:x.pas?t+x.pas:0,after:W(x)});any=true});
+    if(board)steps(true);
+    if(any&&CLEAN[st]){const s=t,c=CLEAN[st];t+=c[1];out.push({isClean:1,name:c[0],st,time:c[1],pri:1,s,e:t})}};
+  const flush=()=>{pend.sort((a,b)=>a.rdy-b.rdy);while(pend.length&&pend[0].rdy<=t){const x=pend.shift();run(x.st,[x,...need.filter(y=>y.st===x.st&&!y.dn&&!W(y)&&y.pri<3).sort(ord)])}};
+  [0,1].forEach(late=>so.forEach(st=>{flush();run(st,need.filter(x=>x.st===st&&!x.dn&&!W(x)&&(late?x.pri>=3:x.pri<3)).sort(ord))}));
+  flush();
+  while(pend.length){const x=pend.shift();if(x.rdy>t){out.push({isWait:1,name:x.name,s:t,e:x.rdy,time:0});t=x.rdy}run(x.st,[x])}
+  let k=0;const list=out.map(x=>({...x,n:x.isWait?0:++k,cut:!x.isWait&&x.e>end}));
+  const total=list.reduce((a,x)=>a+x.time,0);
+  const cps=[];for(let c=start+120;c<end;c+=120){const done=list.filter(x=>!x.isWait&&x.e<=c);cps.push({at:c,n:done.length?done[done.length-1].n:0})}
+  return{list,total,start,end,hrs,missing,cps,mustCut:list.some(x=>x.cut&&x.pri===1),late:list.filter(x=>x.ready&&x.ready>end&&!x.cut)};
+}
+
+function renderPlan(){
+  const p=plan();ls.set("prep.counts",counts);ls.set("prep.made",made);
+  $("tot").textContent=p.total?about(p.total).slice(1):"0 min";
+  $("totsub").textContent=`of work, roughly · ${p.hrs}h shift · ${p.list.length} tasks`;
+  const pct=Math.min(100,p.total/Math.max(1,p.end-p.start)*100);
+  $("bar").style.width=pct+"%";$("meter").classList.toggle("over",p.total>p.end-p.start);
+  $("m1").textContent=clock(p.start);$("m2").textContent="Clean-down "+clock(p.end);
+  let a="";
+  if(p.missing)a+=`<div class="warn"><b>${p.missing} item${p.missing>1?"s":""} not counted.</b> Blank counts are treated as 0, so the ticket assumes a full par.</div>`;
+  if(p.mustCut)a+=`<div class="warn"><b>Must-have items don't fit in this shift.</b> Tell the chef now so someone can help or move them.</div>`;
+  if(p.late.length)a+=`<div class="warn">${p.late.map(x=>esc(x.name)).join(", ")} won't finish cooking/cooling before clean-down. Hand off to the next shift.</div>`;
+  $("alerts").innerHTML=a;
+  if(!p.list.length){$("tasks").innerHTML=`<li class="empty-t">Everything's at par. Nothing to prep.</li>`;return p}
+  let h="",cutDone=false,ci=0,lastH=-1;
+  p.list.forEach(x=>{
+    while(ci<p.cps.length&&p.cps[ci].at<x.e){const c=p.cps[ci++];h+=`<li class="check">By ${hr(c.at)}: ${c.n?"task #"+c.n+" should be done":"first task underway"}. Behind? Tell the chef.</li>`}
+    {const hb=hourOf(p,x);if(hb!==lastH){lastH=hb;h+=`<li class="hour">${hourLbl(p,hb)}</li>`}}
+    if(x.cut&&!cutDone){cutDone=true;h+=`<li class="cutline">Cut line — only if time allows. Otherwise tell chef.</li>`}
+    if(x.isWait){h+=`<li class="check">Nothing else left — wait for ${esc(x.name)} to be ready (${about(x.e-x.s)}).</li>`;return}
+    h+=`<li class="task${x.cut?" cut":""}"><div class="t">${about(x.time)||"—"}</div><div><div class="n">${x.n}. ${esc(x.name)}</div><div class="d">${x.isClean?"Before switching to the next foods":x.isCount?"Enter every on-hand count on the tablet":x.isPre?`${x.wait?"Start early":"Prep step"} for ${esc(x.forName)}`:`${x.y?`Prep ${x.cs} full case${x.cs>1?"s":""}/batch${x.cs>1?"es":""} → makes ${fmt(x.make)} × ${esc(x.unit)}`:`Make ${fmt(x.make)} × ${esc(x.unit)}`} · ${esc(x.st)}`}</div>${x.isPre?(x.wait?`<div class="passive">Hands-off — ready in ${about(x.wait)}. Work other tasks; make ${esc(x.forName)} as soon as it's ready.</div>`:""):x.after?`<div class="passive">Ready — make this next, before anything else.</div>`:x.ready?`<div class="passive">Hands-off — ready in ${about(x.pas)}. Work the next task.</div>`:""}${x.isPre||x.isCount||x.isClean?"":`<label class="mk">Made <input data-m="${esc(x.id)}" inputmode="decimal" value="${esc(made[x.id]??"")}" placeholder="—"><span>${esc(x.unit)}</span></label>`}</div><span class="tag p${x.pri}">${x.pri===1?"Must":x.pri===2?"Should":"If time"}</span></li>`;
+  });
+  $("tasks").innerHTML=h;return p;
+}
+
+function sheetText(p){
+  const L=[`PREP LIST — ${$("date").value} — ${$("who").value||"Prepper"}`,`Shift starts ${clock(p.start)} · about ${about(p.total).slice(1)} of work · clean-down by ${hr(p.end)}`];
+  let cut=false,lastH=-1;p.list.forEach(x=>{const hb=hourOf(p,x);if(hb!==lastH){lastH=hb;L.push("",hourLbl(p,hb).toUpperCase())}
+    if(x.isWait){L.push(`   (wait for ${x.name})`);return}if(x.cut&&!cut){cut=true;L.push("----- CUT LINE: only if time, otherwise tell chef -----")}
+    L.push(`[ ] ${x.n}. ${x.name}${x.isCount||x.isClean?"":x.isPre?` (for ${x.forName})${x.wait?` · ready in ${about(x.wait)}`:""}`:`: ${x.y?`${x.cs} case/batch (makes ${fmt(x.make)} x ${x.unit})`:`make ${fmt(x.make)} x ${x.unit}`}${x.after?" · as soon as ready":""}`}  ${about(x.time)}`)});
+  L.push("");p.cps.forEach(c=>L.push(`By ${hr(c.at)}: #${c.n} done`));return L.join("\n");
+}
+function sheetHTML(p){
+  const mk=x=>x.y?`<b>${x.cs} case${x.cs>1?"s":""}</b> <small>(${fmt(x.make)})</small>`:`<b>${fmt(x.make)}</b>`;
+  const its=p.list.filter(x=>!(x.isPre||x.isCount||x.isClean||x.isWait));
+  const so=[...new Set(items.map(i=>i.st))];
+  const byIx=[...its].sort((a,b)=>so.indexOf(a.st)-so.indexOf(b.st)||a.ix-b.ix);
+  let lastSt="",page1="";
+  byIx.forEach(x=>{if(x.st!==lastSt){lastSt=x.st;page1+=`<tr><td colspan="6" class="grp">${esc(x.st)}</td></tr>`}
+    page1+=`<tr><td class="bx">☐</td><td><b>${esc(x.name)}</b> <small>${esc(x.unit)}</small></td><td class="r">${fmt(x.oh)}</td><td class="r">${fmt(x.parA)}</td><td class="r">${mk(x)}</td><td class="made"></td></tr>`});
+  let rows="",cut=false,lastH=-1;
+  p.list.forEach(x=>{
+    {const hb=hourOf(p,x);if(hb!==lastH){lastH=hb;rows+=`<tr><td colspan="4" class="grp">${hourLbl(p,hb)}</td></tr>`}}
+    if(x.isWait){rows+=`<tr class="step"><td></td><td colspan="2">Wait for ${esc(x.name)} to be ready</td><td></td></tr>`;return}
+    if(x.cut&&!cut){cut=true;rows+=`<tr><td colspan="4" class="cut">CUT LINE — below here only if time allows. Otherwise tell the chef.</td></tr>`}
+    const item=!(x.isPre||x.isCount||x.isClean);
+    const note=x.isPre?`for ${esc(x.forName)}${x.wait?` · ready in ${about(x.wait)}`:""}`:x.after?"make as soon as ready":"";
+    rows+=`<tr class="${item?"":"step"}${x.cut?" dim":""}"><td>${x.n}</td><td class="ab">${about(x.time)}</td><td>${item?`<b>${esc(x.name)}</b>`:esc(x.name)}${note?` <small>${note}</small>`:""}</td><td class="r">${item?mk(x):""}</td></tr>`;
+  });
+  const cps=p.cps.map(c=>`By ${hr(c.at)} → #${c.n} done ☐`).join(" &nbsp;·&nbsp; ");
+  const head=`<p><b>Prepper:</b> ${esc($("who").value)||"____________"} &nbsp; <b>Start:</b> ${clock(p.start)} &nbsp; <b>Clean-down by:</b> ${hr(p.end)} &nbsp; <b>Work:</b> about ${about(p.total).slice(1)}</p>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Prep ${esc($("date").value)}</title><style>
+body{font:12.5px/1.3 Arial,sans-serif;color:#000;margin:14px}h1{font-size:20px;margin:0 0 2px}p{margin:0 0 8px}table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #aaa;padding:5px 4px;text-align:left;vertical-align:middle}th{font-size:10.5px;text-transform:uppercase;border-bottom:2px solid #000}
+.r{text-align:right;white-space:nowrap}.bx{font-size:17px;width:20px}small{color:#444;font-size:11px}.made{border-left:1px solid #aaa;width:80px}.ab{white-space:nowrap;color:#333;width:70px}
+.grp{font-weight:bold;font-size:11px;text-transform:uppercase;background:#eee;padding:4px}
+.step td{color:#333;font-style:italic}.cut{border-top:3px dashed #000;font-weight:bold;padding:7px 4px}.dim{color:#666}.f{margin-top:10px;font-size:12px}
+.pg2{break-before:page;page-break-before:always}@page{margin:10mm}</style></head><body>
+<h1>Prep list — ${esc($("date").value)}</h1>${head}
+<table><thead><tr><th></th><th>Item</th><th class="r">On hand</th><th class="r">Par</th><th class="r">Make</th><th>Made</th></tr></thead><tbody>${page1||'<tr><td colspan="6">Everything at par.</td></tr>'}</tbody></table>
+<div class="pg2"><h1>Recommended timeline — ${esc($("date").value)}</h1>${head}
+<table><thead><tr><th>#</th><th>About</th><th>Task</th><th class="r">Make</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="f"><b>Check-ins:</b> ${cps||"—"}<br>Behind? Tell the chef at the check-in. Label &amp; date everything.</div></div>
+<script>window.onload=function(){window.print()}<\/script></body></html>`;
+}
+
+function renderRows(){
+  const opt=v=>[1,2,3].map(n=>`<option value="${n}"${num(v)===n?" selected":""}>${n===1?"1 Must":n===2?"2 Should":"3 If time"}</option>`).join("");
+  $("rows").innerHTML=items.map((it,i)=>`<tr data-i="${i}"><td class="nm"><input data-k="name" value="${esc(it.name)}" aria-label="Item"></td><td><input data-k="st" value="${esc(it.st)}" aria-label="Station" style="min-width:110px"></td><td><input data-k="unit" value="${esc(it.unit)}" aria-label="Unit" style="width:90px"></td>`+
+  ["par","yld","act"].map(k=>`<td class="num"><input data-k="${k}" inputmode="decimal" value="${esc(it[k])}" aria-label="${k}"></td>`).join("")+`<td><select data-k="mode" aria-label="Time is"><option value="u"${it.mode!=="b"?" selected":""}>per unit</option><option value="b"${it.mode==="b"?" selected":""}>per batch</option></select></td><td class="num"><input data-k="pas" inputmode="decimal" value="${esc(it.pas)}" aria-label="Hands-off minutes"></td><td><input data-k="pre" value="${esc(it.pre||"")}" placeholder="—" aria-label="Prep step" style="min-width:200px"></td><td class="num"><input data-k="preMin" inputmode="decimal" value="${esc(it.preMin||0)}" aria-label="Prep step hands-on minutes"></td><td class="num"><input data-k="wait" inputmode="decimal" value="${esc(it.wait||0)}" aria-label="Prep step hands-off minutes"></td>`+
+  `<td style="text-align:center"><input type="checkbox" data-k="sc"${it.sc?" checked":""} aria-label="Par changes with business level" style="width:24px;height:24px;min-height:0"></td><td><select data-k="pri" aria-label="Priority">${opt(it.pri)}</select></td><td><button class="x" data-del="${i}" aria-label="Remove ${esc(it.name)}">✕</button></td></tr>`).join("");
+}
+const all=()=>{renderCount();renderPlan()};
+
+$("count").addEventListener("input",e=>{const id=e.target.dataset.c;if(!id)return;counts[id]=e.target.value.trim();mark();renderPlan()});
+$("clear").onclick=()=>{counts={};made={};notes="";$("notes").value="";ls.set("prep.notes","");all()};
+["who","date","start","lvl"].forEach(k=>$(k).addEventListener("input",()=>{if(k==="date"){lvlSet=false;$("lvl").value=autoLvl()}if(k==="lvl")lvlSet=true;ls.set("prep.head",{who:$("who").value,date:$("date").value,start:$("start").value,lvl:$("lvl").value,lvlSet});setDot();all()}));
+$("rows").addEventListener("input",e=>{const k=e.target.dataset.k,tr=e.target.closest("tr");if(!k||!tr)return;const it=items[+tr.dataset.i];it[k]=k==="sc"?e.target.checked:["par","yld","act","pas","pri","wait","preMin"].includes(k)?num(e.target.value):e.target.value;all();dirty()});
+$("rows").addEventListener("click",e=>{const d=e.target.dataset.del;if(d===undefined)return;items.splice(+d,1);renderRows();all();dirty()});
+$("add").onclick=()=>{items.push({id:"i"+Date.now().toString(36),name:"New item",st:"Line pans",unit:"1/9 pan",par:1,yld:0,act:5,mode:"u",pas:0,pre:"",preMin:0,wait:0,sc:false,pri:2});renderRows();all();dirty();const ins=$("rows").querySelectorAll('input[data-k="name"]');ins[ins.length-1].select()};
+$("reset").onclick=()=>{items=BAKED.map(o=>({...o}));renderRows();all();$("snote").textContent="Changes undone."};
+const dirty=()=>{$("snote").textContent="Not saved yet — press Save to update the page for everyone."};
+
+let ART=null;
+async function source(){for(const u of ["index.html",location.href]){try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;const t=await r.text();if(t.startsWith("<!DOCTYPE")&&t.split('<script id="pars" type="application/'+'json">').length===2)return t}catch(e){}}return null}
+$("save").onclick=async()=>{
+  if(!ART)return;const b=$("save");b.disabled=true;$("snote").textContent="Saving…";
+  try{const src=await source();if(!src)throw{code:"nosrc"};
+    const clean=items.filter(i=>String(i.name).trim()).map(i=>({id:i.id,name:String(i.name),st:String(i.st),unit:String(i.unit),par:num(i.par),yld:num(i.yld),act:num(i.act),mode:i.mode==="b"?"b":"u",pas:num(i.pas),pre:String(i.pre||""),preMin:num(i.preMin),wait:num(i.wait),sc:!!i.sc,pri:num(i.pri)||2}));
+    const json=JSON.stringify(clean).replace(/</g,"\\u003c");
+    const html=src.replace(/(<script id="pars" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,c)=>a+json+c);
+    await ART.publish(html);$("snote").textContent="Saved. Everyone with the link now gets these pars.";}
+  catch(e){const c=e&&e.code;$("snote").textContent=c==="not_writer"||c==="not_granted"?"Only the page owner can save pars.":c==="conflict"?"Someone else saved first — the page reloaded. Make your change again.":"Couldn't save right now. Try again in a moment.";}
+  b.disabled=false;
+};
+
+const dlabel=()=>{const d=new Date($("date").value+"T12:00");return isNaN(d)?$("date").value:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate()};
+const lvlTxt=()=>$("lvl").selectedOptions[0]?.textContent||"";
+const pad=(v,n,r)=>{v=String(v);if(v.length>n)v=v.slice(0,n-1)+"…";return r?v.padStart(n):v.padEnd(n)};
+const planItems=p=>p.list.filter(x=>!(x.isPre||x.isCount||x.isClean||x.isWait));
+function startReport(){const p=plan(),its=planItems(p),who=$("who").value||"Prepper";
+  const L=[`**Prep START — ${dlabel()} · ${who}**`,`Start ${clock(p.start)} · ${lvlTxt()} · about ${p.total?about(p.total).slice(1):"0 min"} of work · ${its.length} items to prep`];
+  if(p.missing)L.push(`⚠ ${p.missing} item${p.missing>1?"s":""} not counted (treated as 0)`);
+  if(!its.length){L.push("Everything at par — nothing to prep.");return L.join("\n")}
+  L.push("```",pad("Item",20)+pad("Have",6,1)+pad("Par",6,1)+"  Make");
+  its.forEach(x=>L.push(pad(x.name,20)+pad(fmt(x.oh),6,1)+pad(fmt(x.parA),6,1)+"  "+(x.y?`${x.cs} case${x.cs>1?"s":""} (${fmt(x.make)})`:fmt(x.make))+(x.cut?"  *if time":"")));
+  L.push("```");if(p.list.some(x=>x.cut))L.push("*if time = below the cut line");return L.join("\n")}
+function endReport(){const p=plan(),its=planItems(p),who=$("who").value||"Prepper";let done=0,short=0,none=0;
+  const rows=its.map(x=>{const v=made[x.id],m=v===undefined||v===""?null:num(v);let st;
+    if(m===null||m===0){st="not done";none++}else if(m+1e-9<x.make){st="short";short++}else{st="✓";done++}
+    return pad(x.name,20)+pad(fmt(x.make),6,1)+pad(m===null?"—":fmt(m),6,1)+"  "+st});
+  const L=[`**Prep END — ${dlabel()} · ${who}**`,`Done ${done} of ${its.length}`+(short?` · ${short} short`:"")+(none?` · ${none} not done`:"")];
+  if(its.length)L.push("```",pad("Item",20)+pad("Plan",6,1)+pad("Made",6,1),...rows,"```");
+  const n=$("notes").value.trim();L.push(n?`**Notes:** ${n}`:"**Notes:** none");return L.join("\n")}
+async function copyOut(txt,label){const box=$("outbox");try{await navigator.clipboard.writeText(txt);box.hidden=true;$("pnote").textContent=label+" copied. Paste it in the Discord prep channel."}
+  catch(e){box.hidden=false;box.value=txt;box.focus();box.select();$("pnote").textContent="Copy was blocked — the report is in the box below. Select it all and copy."}}
+$("rstart").onclick=()=>copyOut(startReport(),"Start-of-shift report");
+$("rend").onclick=()=>copyOut(endReport(),"End-of-shift report");
+$("tasks").addEventListener("input",e=>{const id=e.target.dataset.m;if(!id)return;made[id]=e.target.value.trim();ls.set("prep.made",made)});
+$("notes").value=notes;$("notes").addEventListener("input",()=>ls.set("prep.notes",$("notes").value));
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(sheetText(plan()));$("pnote").textContent="Copied. Paste it into a message or notes app."}catch(e){$("pnote").textContent="Copy was blocked by the browser."}};
+let DL=null;
+$("print").onclick=async()=>{
+  const p=plan(),name=`prep-list-${$("date").value}.html`;
+  if(DL){try{await DL.save({filename:name,data:sheetHTML(p)});$("pnote").textContent="Open the downloaded file — it opens straight to the print dialog."}
+    catch(e){$("pnote").textContent=e&&e.code==="declined"?"Download cancelled.":"Couldn't download here. Use Copy as text instead."}}
+  else{const old=document.getElementById("pf");if(old)old.remove();const f=document.createElement("iframe");f.id="pf";f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";f.srcdoc=sheetHTML(p);document.body.appendChild(f);$("pnote").textContent="Opening the print dialog…"}
+  if(hook()&&!posted().start)postReport("start");
+};
+
+/* ---- Google Sheet pars ---- */
+function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows}
+function sheetItems(t){const rows=parseCSV(t).filter(r=>r.some(c=>c.trim()));if(rows.length<2)return null;
+  const H=rows[0].map(h=>h.trim().toLowerCase()),col=n=>H.indexOf(n);const need=["item","station","unit","par"];if(need.some(n=>col(n)<0))return null;
+  const v=(r,n)=>{const i=col(n);return i<0?"":String(r[i]??"").trim()};const seen={};
+  const out=rows.slice(1).filter(r=>v(r,"item")).map(r=>{const name=v(r,"item");let id="n_"+name.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");if(seen[id])id+="_"+(++seen[id]);else seen[id]=1;
+    const pr=v(r,"priority").toLowerCase();const pri=/^3|if time/.test(pr)?3:/^1|must/.test(pr)?1:2;
+    return{id,name,st:v(r,"station")||"Other",unit:v(r,"unit"),par:num(v(r,"par")),yld:num(v(r,"case yield")),act:num(v(r,"minutes")),mode:/batch/i.test(v(r,"time is"))?"b":"u",pas:num(v(r,"hands-off min")),pre:v(r,"prep step"),preMin:num(v(r,"step hands-on min")),wait:num(v(r,"step hands-off min")),sc:/^(y|yes|x|true|1)$/i.test(v(r,"busy day")),pri}});
+  return out.length?out:null}
+async function loadSheet(){const u=String(window.SHEET_CSV_URL||"").trim();const st=$("sheetst");
+  if(!u){st.textContent="No Google Sheet linked yet — using the built-in pars.";return}
+  st.textContent="Loading pars from the Google Sheet…";
+  try{const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const it=sheetItems(await r.text());if(!it)throw 1;
+    items=it;ls.set("prep.sheet",{at:Date.now(),items});renderRows();all();st.textContent=`Pars loaded from the Google Sheet (${items.length} items) at ${clock(new Date().getHours()*60+new Date().getMinutes())}.`}
+  catch(e){const c=ls.get("prep.sheet",null);st.textContent=e===1?"The sheet loaded but its columns weren't recognised — check the header row. Using the last good pars.":c?`Couldn't reach the Google Sheet — using pars last loaded ${new Date(c.at).toLocaleString()}.`:"Couldn't reach the Google Sheet — using the built-in pars."}}
+$("reload").onclick=loadSheet;
+/* ---- Discord ---- */
+const HOOK_RE=/^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+const hook=()=>{const h=ls.get("prep.hook","");return HOOK_RE.test(h)?h:""};
+const posted=()=>{const x=ls.get("prep.posted",{});return x.date===$("date").value?x:{date:$("date").value}};
+const markPosted=k=>{const x=posted();x[k]=true;ls.set("prep.posted",x)};
+function chunks(txt){const out=[];let cur="",code=false;for(const line of txt.split("\n")){const add=(cur?"\n":"")+line;
+  if(cur&&(cur+add).length>1900){out.push(code?cur+"\n```":cur);cur=code?"```\n"+line:line}else cur+=add;if(line.trim().startsWith("```"))code=!code}
+  if(cur)out.push(cur);return out}
+async function sendHook(txt){const h=hook();if(!h)throw new Error("nohook");
+  for(const c of chunks(txt)){const fd=new FormData();fd.append("payload_json",JSON.stringify({content:c,username:"Prep List",allowed_mentions:{parse:[]}}));
+    await fetch(h,{method:"POST",mode:"no-cors",body:fd});await new Promise(r=>setTimeout(r,700))}}
+async function postReport(kind){const txt=kind==="start"?startReport():endReport();
+  if(!hook()){$("pnote").textContent="No Discord webhook on this device yet — open Settings at the bottom, or use Copy instead.";return}
+  $("pnote").textContent="Posting to Discord…";
+  try{await sendHook(txt);markPosted(kind);$("pnote").textContent=(kind==="start"?"Start":"End")+"-of-shift report sent to Discord. Check the channel."}
+  catch(e){$("pnote").textContent="Couldn't reach Discord (no internet?). Use Copy instead and paste it."}}
+$("pstart").onclick=()=>postReport("start");$("pend").onclick=()=>postReport("end");
+$("hook").value=ls.get("prep.hook","");
+const hookNote=()=>{$("hookst").textContent=hook()?"Discord is connected on this device.":"Not connected on this device yet.";$("dhint").textContent=hook()?"Posts go straight to the prep channel. The start report also posts when you print.":"Discord isn't set up on this device — use Copy instead, or add the webhook in Settings at the bottom."};
+$("savehook").onclick=()=>{const v=$("hook").value.trim();if(!HOOK_RE.test(v)){$("hookst").textContent="That doesn't look like a Discord webhook link. It starts with https://discord.com/api/webhooks/";return}ls.set("prep.hook",v);hookNote()};
+$("clearhook").onclick=()=>{ls.set("prep.hook","");$("hook").value="";hookNote()};
+$("testhook").onclick=async()=>{if(!hook()){$("hookst").textContent="Save a webhook first.";return}try{await sendHook("✅ Prep List connected — test message from this device.");$("hookst").textContent="Test sent. Check the Discord channel — if nothing arrived, recopy the webhook link."}catch(e){$("hookst").textContent="Couldn't reach Discord — check the internet connection."}};
+hookNote();
+
+setDot();renderRows();all();
+(async()=>{
+  loadSheet();
+})();
+}
+</script>
+<style>@media print{.top,.chef,#h-count,.panel:first-child,.acts,.note{display:none}.main{display:block}.ticket{border:0}body{background:#fff;color:#000}}</style>
+</body>
+</html>
